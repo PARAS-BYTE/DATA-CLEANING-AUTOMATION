@@ -4,7 +4,7 @@ CleanSheet is a reviewed CSV cleaning workbench for a university practical. It p
 
 ## Scope and architecture
 
-The React interface handles upload, parse settings, schema editing, plan review, issue exploration, and downloads. FastAPI validates each request. The Python `csv` module imports strings without automatic type conversion. A single deterministic executor handles preview and apply. LangGraph calls local planning and, when selected, optional Groq planning. The old root `app.py` remains a legacy Streamlit entry point. The React and FastAPI app is the documented CleanSheet workflow.
+The root `app.py` is the Streamlit entry point for a single-service deployment. It provides upload, schema editing, plan review, preview, apply, issue exploration, and downloads. The React and FastAPI interface remains available for a two-service deployment. Both interfaces reuse the Python CSV parser, rule models, LangGraph planner, and deterministic executor in `backend/cleansheet/`. The Python `csv` module imports strings without automatic type conversion.
 
 ```text
 backend/
@@ -27,7 +27,7 @@ data/
   expected.csv
   expected_issues.json
 tests/               Pytest checks
-app.py               original Streamlit app
+app.py               deployable Streamlit entry point
 ```
 
 ```mermaid
@@ -40,6 +40,30 @@ flowchart LR
   Preview --> Executor[Deterministic executor]
   Apply --> Executor
 ```
+
+## Streamlit Community Cloud deployment
+
+This is the shortest route to a public app URL. The repository must contain the latest commit on GitHub. From [Streamlit Community Cloud](https://share.streamlit.io), sign in with GitHub and choose **Create app**. Select `PARAS-BYTE/DATA-CLEANING-AUTOMATION`, branch `main`, and set the main file path to `app.py`. Streamlit installs the root `requirements.txt` and starts the app. Open the resulting `*.streamlit.app` URL. Upload `data/student_records.csv` from your computer to run the demo without a Groq key.
+
+For optional AI planning, open the app's **Settings → Secrets** in Streamlit Community Cloud and add:
+
+```toml
+GROQ_API_KEY = "your_key_from_groq"
+GROQ_MODEL = "llama-3.3-70b-versatile"
+```
+
+Replace the example value in Streamlit settings. The key is read on the server through `st.secrets`, and the rule-based workflow works without it. If your Groq account uses another model, set `GROQ_MODEL` accordingly. Community Cloud apps can sleep when idle, so the first load may take longer.
+
+To run the same entry point locally:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+On Windows PowerShell, replace the first two commands with `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1`. The local Streamlit URL is normally `http://localhost:8501`.
 
 ## Requirements and local setup
 
@@ -168,6 +192,6 @@ The local run on 1 December 2026 passed **9 Pytest tests**, the frontend product
 - If Groq is unavailable, use Rule based mode or check the server's `GROQ_API_KEY` and `GROQ_MODEL`. The key is not entered into the browser.
 - If Apply says the preview is stale, preview again after the latest schema, operation, parse, or file change.
 
-The UI presents a compact rule editor. Advanced rules such as date-order pairs and regular expressions can be supplied through the API. The local plan deliberately avoids guessing business rules such as a valid score range or source date convention. It does not automatically resolve out-of-range marks or conflicting identifiers. The old Streamlit entry point remains available as legacy code.
+Both interfaces present schema and operation controls. The local plan deliberately avoids guessing business rules such as a valid score range or source date convention. It does not automatically resolve out-of-range marks or conflicting identifiers. The Streamlit and React interfaces share the parser, planner, and executor, while the FastAPI preview token applies only to API clients.
 
 For a viva demonstration, show the profile and preserved `00163`, select the preset, inspect the local plan, compare per-operation impact in Preview, then Apply and open all three downloads. Explain that Groq only proposes operations, while the deterministic executor performs and verifies every approved change.
