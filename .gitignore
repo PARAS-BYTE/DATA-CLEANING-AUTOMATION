@@ -36,3 +36,8 @@ Thumbs.db
 # Temporary Data Files Generated at Runtime
 uploaded_raw_data.csv
 cleaned_output.csv
+node_modules/
+frontend/dist/
+.pytest_cache/
+.env
+**/.env
